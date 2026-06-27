@@ -115,19 +115,34 @@ export function exportFPExcel(project: FPProject) {
   XLSX.utils.book_append_sheet(wb, ws3, 'FP重み付け');
 
   const { rows: phaseRows, rawTotal } = getPhaseBreakdown(totalHours, project.devPattern, project.statType);
+  const mgmtHours = Math.round(totalHours * (project.managementRatio / 100) * 10) / 10;
+  const mgmtCost = mgmtHours * (project.managementHourlyRate ?? 0);
+  const phaseCostRows = phaseRows.map((r) => ({
+    ...r,
+    unitRate: project.phaseRates[r.phase] ?? 0,
+    cost: r.hours * (project.phaseRates[r.phase] ?? 0),
+  }));
+  const phaseSubtotalCost = phaseCostRows.reduce((s, r) => s + r.cost, 0);
+  const grandTotalHours = Math.round((totalHours + mgmtHours) * 10) / 10;
+  const grandTotalCost = phaseSubtotalCost + mgmtCost;
+
   const phaseData = [
     [`開発パターン: ${project.devPattern}　統計量: ${project.statType}　（比率合計: ${(rawTotal * 100).toFixed(0)}% → 1.0に補正）`],
     [],
-    ['工程', '比率(原値)', '補正比率', '時間', '人日'],
-    ...phaseRows.map((r) => [
+    ['工程', '比率(原値)', '補正比率', '時間', '人日', '単価(円/時)', '費用(円)'],
+    ...phaseCostRows.map((r) => [
       r.phase,
       r.rawRatio,
       Math.round(r.normalizedRatio * 1000) / 1000,
       r.hours,
       r.days,
+      r.unitRate,
+      r.cost,
     ]),
+    ['小計', rawTotal, 1.000, totalHours, Math.round(totalHours / 8 * 10) / 10, '', phaseSubtotalCost],
+    [`管理工数 ${project.managementRatio}%`, '', '', mgmtHours, Math.round(mgmtHours / 8 * 10) / 10, project.managementHourlyRate ?? 0, mgmtCost],
     [],
-    ['合計', rawTotal, 1.000, totalHours, Math.round(totalHours / 8 * 10) / 10],
+    ['総合計', '', '', grandTotalHours, Math.round(grandTotalHours / 8 * 10) / 10, '', grandTotalCost],
   ];
   const ws4 = XLSX.utils.aoa_to_sheet(phaseData);
   XLSX.utils.book_append_sheet(wb, ws4, '工程別工数');

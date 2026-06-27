@@ -49,6 +49,9 @@ export type FPProject = {
   fpWeights: FpWeightTable;
   devPattern: DevPattern;
   statType: StatType;
+  phaseRates: Record<PhaseName, number>;
+  managementRatio: number;
+  managementHourlyRate: number;
   items: FPItem[];
   createdAt: string;
 };

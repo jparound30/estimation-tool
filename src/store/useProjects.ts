@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { Project, WorkloadProject, FPProject, Feature, Task, FPItem } from '../types';
+import type { Project, WorkloadProject, FPProject, Feature, Task, FPItem, PhaseName } from '../types';
 import { DEFAULT_FP_WEIGHTS } from '../utils/fpCalculator';
+import { PHASE_NAMES } from '../utils/ipaData';
+
+const DEFAULT_PHASE_RATES: Record<PhaseName, number> =
+  Object.fromEntries(PHASE_NAMES.map((p) => [p, 0])) as Record<PhaseName, number>;
 
 const STORAGE_KEY = 'estimation-tool-projects';
 
@@ -12,6 +16,9 @@ function migrateProject(p: Project): Project {
       fpWeights: fp.fpWeights ?? DEFAULT_FP_WEIGHTS,
       devPattern: fp.devPattern ?? '新規開発',
       statType: fp.statType ?? '中央',
+      phaseRates: fp.phaseRates ?? { ...DEFAULT_PHASE_RATES },
+      managementRatio: fp.managementRatio ?? 10,
+      managementHourlyRate: fp.managementHourlyRate ?? 0,
     } as FPProject;
   }
   return p;
@@ -47,7 +54,7 @@ export function useProjects() {
     const project: Project =
       type === 'workload'
         ? { ...base, type: 'workload', hourlyRates: {}, features: [] }
-        : { ...base, type: 'fp', productivityFactor: 10, hourlyRate: 5000, fpWeights: DEFAULT_FP_WEIGHTS, devPattern: '新規開発', statType: '中央', items: [] };
+        : { ...base, type: 'fp', productivityFactor: 10, hourlyRate: 5000, fpWeights: DEFAULT_FP_WEIGHTS, devPattern: '新規開発', statType: '中央', phaseRates: { ...DEFAULT_PHASE_RATES }, managementRatio: 10, managementHourlyRate: 0, items: [] };
     setProjects((prev) => [...prev, project]);
     return project.id;
   }, []);

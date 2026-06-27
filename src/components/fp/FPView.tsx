@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Plus, Settings, RotateCcw } from 'lucide-react';
-import type { FPProject, FPItem, FPType, FPComplexity, FpWeightTable } from '../../types';
+import type { FPProject, FPItem, FPType, FPComplexity, FpWeightTable, PhaseName } from '../../types';
 import FPItemRow from './FPItemRow';
 import FPSummary from './FPSummary';
 import { calcFP, DEFAULT_FP_WEIGHTS } from '../../utils/fpCalculator';
+import { PHASE_NAMES } from '../../utils/ipaData';
 
 type Props = {
   project: FPProject;
@@ -24,6 +25,9 @@ type SettingsDraft = {
   productivityFactor: number;
   hourlyRate: number;
   fpWeights: FpWeightTable;
+  phaseRates: Record<PhaseName, number>;
+  managementRatio: number;
+  managementHourlyRate: number;
 };
 
 function deepCopyWeights(w: FpWeightTable): FpWeightTable {
@@ -47,6 +51,9 @@ export default function FPView({ project, onAddItem, onUpdateItem, onDeleteItem,
     productivityFactor: project.productivityFactor,
     hourlyRate: project.hourlyRate,
     fpWeights: deepCopyWeights(project.fpWeights),
+    phaseRates: { ...project.phaseRates },
+    managementRatio: project.managementRatio,
+    managementHourlyRate: project.managementHourlyRate,
   });
 
   const filtered = filter === 'ALL' ? project.items : project.items.filter((i) => i.type === filter);
@@ -56,6 +63,9 @@ export default function FPView({ project, onAddItem, onUpdateItem, onDeleteItem,
       productivityFactor: project.productivityFactor,
       hourlyRate: project.hourlyRate,
       fpWeights: deepCopyWeights(project.fpWeights),
+      phaseRates: { ...project.phaseRates },
+      managementRatio: project.managementRatio,
+      managementHourlyRate: project.managementHourlyRate,
     });
     setShowSettings(true);
   }
@@ -72,6 +82,9 @@ export default function FPView({ project, onAddItem, onUpdateItem, onDeleteItem,
       productivityFactor: settingsDraft.productivityFactor,
       hourlyRate: settingsDraft.hourlyRate,
       fpWeights: settingsDraft.fpWeights,
+      phaseRates: settingsDraft.phaseRates,
+      managementRatio: settingsDraft.managementRatio,
+      managementHourlyRate: settingsDraft.managementHourlyRate,
     });
     setShowSettings(false);
   }
@@ -316,6 +329,78 @@ export default function FPView({ project, onAddItem, onUpdateItem, onDeleteItem,
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="border-t border-gray-100 pt-4 mb-6">
+              <h4 className="text-sm font-medium text-gray-700 mb-0.5">工程別単価</h4>
+              <p className="text-xs text-gray-400 mb-3">各工程の時間単価（円/時）。0 の場合は費用非表示</p>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-xs text-gray-500">
+                    <th className="text-left pb-2 font-medium">工程</th>
+                    <th className="text-right pb-2 font-medium">単価（円/時）</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {PHASE_NAMES.map((phase) => (
+                    <tr key={phase}>
+                      <td className="py-1.5 text-xs text-gray-700">{phase}</td>
+                      <td className="py-1.5">
+                        <div className="flex items-center gap-1 justify-end">
+                          <span className="text-gray-400 text-xs">¥</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={100}
+                            value={settingsDraft.phaseRates[phase]}
+                            onChange={(e) => setSettingsDraft((d) => ({
+                              ...d,
+                              phaseRates: { ...d.phaseRates, [phase]: parseInt(e.target.value) || 0 },
+                            }))}
+                            className="w-36 border border-gray-300 rounded px-2 py-1 text-sm text-right font-mono focus:outline-none focus:ring-1 focus:ring-purple-500"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="border-t border-gray-100 pt-4 mb-6">
+              <h4 className="text-sm font-medium text-gray-700 mb-0.5">管理工数</h4>
+              <p className="text-xs text-gray-400 mb-3">全工程合計工数に対する割合で計上</p>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-sm text-gray-600 block mb-1">管理工数率（%）</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={settingsDraft.managementRatio}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, managementRatio: parseFloat(e.target.value) || 0 }))}
+                      className="w-28 border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                    <span className="text-sm text-gray-500">%</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm text-gray-600 block mb-1">管理工数単価（円/時）</label>
+                  <div className="flex items-center gap-1">
+                    <span className="text-gray-500">¥</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={100}
+                      value={settingsDraft.managementHourlyRate}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, managementHourlyRate: parseInt(e.target.value) || 0 }))}
+                      className="w-36 border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="flex gap-3 justify-end">
